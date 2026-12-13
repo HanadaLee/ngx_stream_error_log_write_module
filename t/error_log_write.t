@@ -21,7 +21,7 @@ select STDERR; $| = 1;
 select STDOUT; $| = 1;
 
 my $t = Test::Nginx->new()->has(qw/stream stream_return ngx_expr_module
-	ngx_stream_error_log_write_module/)->plan(10);
+	ngx_stream_error_log_write_module/)->plan(13);
 
 $t->write_file_expand('nginx.conf', <<'EOF');
 
@@ -39,7 +39,10 @@ stream {
 
     server {
         listen     127.0.0.1:8080;
-        error_log  %%TESTDIR%%/module.log info;
+        error_log %%TESTDIR%%/warnings.log warn;
+        error_log %%TESTDIR%%/module.log info;
+
+        error_log_write level=debug message=hidden:$remote_addr;
 
         expr selected bool true;
 
@@ -79,6 +82,11 @@ is(response(8080), 'first', 'conditional session succeeds');
 is(response(8081), 'second', 'unconditional session succeeds');
 
 my $log = $t->read_file('module.log');
+my $warnings = $t->read_file('warnings.log');
+
+unlike($log, qr/hidden:/, 'debug message is filtered out');
+unlike($warnings, qr/local:/, 'info message skips the stricter log');
+like($warnings, qr/conditional:/, 'warn message reaches both logs');
 my ($first, $second) = (port(8080), port(8081));
 
 like($log, qr/\[info\].*local:TCP/, 'entry uses configured info level');

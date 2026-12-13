@@ -39,7 +39,7 @@ static char *ngx_stream_error_log_write(ngx_conf_t *cf, ngx_command_t *cmd,
 static ngx_int_t ngx_stream_error_log_write_handler(ngx_stream_session_t *s);
 
 
-static ngx_command_t ngx_stream_error_log_write_commands[] = {
+static ngx_command_t  ngx_stream_error_log_write_commands[] = {
 
     { ngx_string("error_log_write"),
       NGX_STREAM_MAIN_CONF|NGX_STREAM_SRV_CONF
@@ -58,7 +58,7 @@ static ngx_command_t ngx_stream_error_log_write_commands[] = {
 };
 
 
-static ngx_stream_module_t ngx_stream_error_log_write_module_ctx = {
+static ngx_stream_module_t  ngx_stream_error_log_write_module_ctx = {
     NULL,                                           /* preconfiguration */
     ngx_stream_error_log_write_init,                /* postconfiguration */
 
@@ -70,7 +70,7 @@ static ngx_stream_module_t ngx_stream_error_log_write_module_ctx = {
 };
 
 
-ngx_module_t ngx_stream_error_log_write_module = {
+ngx_module_t  ngx_stream_error_log_write_module = {
     NGX_MODULE_V1,
     &ngx_stream_error_log_write_module_ctx,         /* module context */
     ngx_stream_error_log_write_commands,            /* module directives */
@@ -136,6 +136,10 @@ ngx_stream_error_log_write_handler(ngx_stream_session_t *s)
             }
         }
 #endif
+
+        if (s->connection->log->log_level < entries[i].level) {
+            continue;
+        }
 
         if (ngx_stream_complex_value(s, entries[i].message, &message) != NGX_OK)
         {
