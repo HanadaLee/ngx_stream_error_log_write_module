@@ -89,13 +89,13 @@ ngx_module_t  ngx_stream_error_log_write_module = {
 static ngx_int_t
 ngx_stream_error_log_write_handler(ngx_stream_session_t *s)
 {
-    ngx_stream_error_log_write_srv_conf_t  *escf;
-    ngx_stream_error_log_write_entry_t     *entries;
     ngx_str_t                               message;
-    ngx_uint_t                              i;
 #if !(NGX_EXPR)
     ngx_str_t                               val;
 #endif
+    ngx_uint_t                              i;
+    ngx_stream_error_log_write_entry_t     *entries;
+    ngx_stream_error_log_write_srv_conf_t  *escf;
 
     ngx_log_debug0(NGX_LOG_DEBUG_STREAM, s->connection->log, 0,
                    "error_log_write handler");
@@ -118,7 +118,7 @@ ngx_stream_error_log_write_handler(ngx_stream_session_t *s)
             continue;
         }
 #else
-        if (entries[i].filter) {
+        if (entries[i].filter != NULL) {
             if (ngx_stream_complex_value(s, entries[i].filter, &val) != NGX_OK)
             {
                 return NGX_ERROR;
@@ -161,11 +161,11 @@ ngx_stream_error_log_write(ngx_conf_t *cf, ngx_command_t *cmd, void *conf)
 {
     ngx_stream_error_log_write_srv_conf_t  *escf = conf;
 
-    ngx_str_t                            *value;
-    ngx_stream_error_log_write_entry_t   *entry;
-    ngx_uint_t                            n;
-    ngx_str_t                             s;
-    ngx_stream_compile_complex_value_t    ccv;
+    ngx_str_t                           *value;
+    ngx_str_t                            s;
+    ngx_uint_t                           n;
+    ngx_stream_error_log_write_entry_t  *entry;
+    ngx_stream_compile_complex_value_t   ccv;
 
     if (escf->log_entries == NULL) {
         escf->log_entries = ngx_array_create(cf->pool, 1,
@@ -180,6 +180,7 @@ ngx_stream_error_log_write(ngx_conf_t *cf, ngx_command_t *cmd, void *conf)
         return NGX_CONF_ERROR;
     }
 
+    entry->message = NULL;
     entry->level = NGX_LOG_ERR;
 #if (NGX_EXPR)
     entry->expr_id = ngx_expr_get_associated_when_id(cf);
@@ -392,8 +393,8 @@ ngx_stream_error_log_write_merge_srv_conf(ngx_conf_t *cf, void *parent,
 static ngx_int_t
 ngx_stream_error_log_write_init(ngx_conf_t *cf)
 {
-    ngx_stream_core_main_conf_t *cmcf;
-    ngx_stream_handler_pt       *h;
+    ngx_stream_handler_pt        *h;
+    ngx_stream_core_main_conf_t  *cmcf;
 
     cmcf = ngx_stream_conf_get_module_main_conf(cf, ngx_stream_core_module);
 
